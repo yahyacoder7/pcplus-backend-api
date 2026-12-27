@@ -1,8 +1,6 @@
-import path from 'node:path';
 import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
-import fastifyStatic from '@fastify/static';
 import { HeadBucketCommand } from '@aws-sdk/client-s3';
 import type { Mongoose } from 'mongoose';
 import { env } from './config/index.js';
@@ -72,11 +70,6 @@ export async function buildApp(): Promise<FastifyInstance> {
 
   await app.register(multipart, {
     limits: { fileSize: 10 * 1024 * 1024 },
-  });
-
-  await app.register(fastifyStatic, {
-    root: path.join(process.cwd(), 'uploads'),
-    prefix: '/uploads/',
   });
 
   await app.register(dbPlugin);

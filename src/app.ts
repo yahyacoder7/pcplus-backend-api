@@ -16,6 +16,7 @@ import gpuModule from './modules/gpu/index.js';
 import motherboardModule from './modules/motherboard/index.js';
 import ramModule from './modules/ram/index.js';
 import storageModule from './modules/storage/index.js';
+import psuModule from './modules/psu/index.js';
 
 type HealthStatus = 'up' | 'down';
 
@@ -82,6 +83,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(motherboardModule, { prefix: '/api/motherboard' });
   await app.register(ramModule, { prefix: '/api/ram' });
   await app.register(storageModule, { prefix: '/api/storage' });
+  await app.register(psuModule, { prefix: '/api/psu' });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     request.log.error(error);

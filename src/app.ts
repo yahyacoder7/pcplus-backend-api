@@ -12,6 +12,7 @@ import { authPlugin } from './plugins/auth.js';
 import usersModule from './modules/users/index.js';
 import productsModule from './modules/products/index.js';
 import cpuModule from './modules/cpu/index.js';
+import gpuModule from './modules/gpu/index.js';
 
 type HealthStatus = 'up' | 'down';
 
@@ -74,6 +75,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(usersModule, { prefix: '/api/users' });
   await app.register(productsModule, { prefix: '/api/products' });
   await app.register(cpuModule, { prefix: '/api/cpu' });
+  await app.register(gpuModule, { prefix: '/api/gpu' });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     request.log.error(error);

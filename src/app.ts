@@ -10,6 +10,7 @@ import { dbPlugin } from './plugins/db.js';
 import { storagePlugin } from './plugins/storage.js';
 import { authPlugin } from './plugins/auth.js';
 import usersModule from './modules/users/index.js';
+import productsModule from './modules/products/index.js';
 
 type HealthStatus = 'up' | 'down';
 
@@ -70,6 +71,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(authPlugin);
   // Domain modules handle their own public/protected routes (via preHandler hooks).
   await app.register(usersModule, { prefix: '/api/users' });
+  await app.register(productsModule, { prefix: '/api/products' });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     request.log.error(error);

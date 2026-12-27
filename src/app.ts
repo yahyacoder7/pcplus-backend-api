@@ -13,6 +13,7 @@ import usersModule from './modules/users/index.js';
 import productsModule from './modules/products/index.js';
 import cpuModule from './modules/cpu/index.js';
 import gpuModule from './modules/gpu/index.js';
+import motherboardModule from './modules/motherboard/index.js';
 
 type HealthStatus = 'up' | 'down';
 
@@ -76,6 +77,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(productsModule, { prefix: '/api/products' });
   await app.register(cpuModule, { prefix: '/api/cpu' });
   await app.register(gpuModule, { prefix: '/api/gpu' });
+  await app.register(motherboardModule, { prefix: '/api/motherboard' });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     request.log.error(error);

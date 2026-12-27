@@ -7,6 +7,7 @@ import { env } from './config/index.js';
 import { dbPlugin } from './plugins/db.js';
 import { storagePlugin } from './plugins/storage.js';
 import { authPlugin } from './plugins/auth.js';
+import { swaggerPlugin } from './plugins/swagger.js';
 import usersModule from './modules/users/index.js';
 import productsModule from './modules/products/index.js';
 import cpuModule from './modules/cpu/index.js';
@@ -61,16 +62,29 @@ async function checkRustFs(
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({ logger: true });
 
+  // Allow the frontend dev origins configured in CLIENT_ORIGIN (comma-separated).
+  // `*` or an empty value reflects any origin, which is handy for local testing.
+  const allowedOrigins = env.CLIENT_ORIGIN.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   await app.register(cors, {
-    origin: env.CLIENT_ORIGIN,
+    origin:
+      allowedOrigins.length === 0 || allowedOrigins.includes('*')
+        ? true
+        : allowedOrigins,
     credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
 
   await app.register(multipart, {
     limits: { fileSize: 10 * 1024 * 1024 },
   });
+
+  // Register OpenAPI/Swagger before domain routes so they are all collected.
+  await app.register(swaggerPlugin);
+  app.get('/api/docs-json', async () => app.swagger());
 
   await app.register(dbPlugin);
   await app.register(storagePlugin);

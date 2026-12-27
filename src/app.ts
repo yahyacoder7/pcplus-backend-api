@@ -21,6 +21,7 @@ import monitorModule from './modules/monitor/index.js';
 import caseModule from './modules/case/index.js';
 import accessoryModule from './modules/accessory/index.js';
 import cartModule from './modules/cart/index.js';
+import favoritesModule from './modules/favorites/index.js';
 
 type HealthStatus = 'up' | 'down';
 
@@ -92,6 +93,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(caseModule, { prefix: '/api/case' });
   await app.register(accessoryModule, { prefix: '/api/accessory' });
   await app.register(cartModule, { prefix: '/api/cart' });
+  await app.register(favoritesModule, { prefix: '/api/favorites' });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     request.log.error(error);

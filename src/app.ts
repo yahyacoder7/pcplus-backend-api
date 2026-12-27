@@ -18,6 +18,7 @@ import ramModule from './modules/ram/index.js';
 import storageModule from './modules/storage/index.js';
 import psuModule from './modules/psu/index.js';
 import monitorModule from './modules/monitor/index.js';
+import caseModule from './modules/case/index.js';
 
 type HealthStatus = 'up' | 'down';
 
@@ -86,6 +87,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(storageModule, { prefix: '/api/storage' });
   await app.register(psuModule, { prefix: '/api/psu' });
   await app.register(monitorModule, { prefix: '/api/monitor' });
+  await app.register(caseModule, { prefix: '/api/case' });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     request.log.error(error);

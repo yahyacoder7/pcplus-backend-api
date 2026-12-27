@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../../plugins/auth.js';
+import { bearerAuth } from '../../plugins/swagger.js';
 import {
   createRamBodySchema,
   productIdParamsSchema,
@@ -22,7 +23,15 @@ export const ramRoutes: FastifyPluginAsync = async (app) => {
   // Public: get the RAM specs linked to a product.
   app.get(
     '/:productId',
-    { schema: { params: productIdParamsSchema } },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Get RAM specs by product ID',
+        description:
+          'Returns the RAM specification document linked to a product. Public endpoint; returns 404 when no RAM specs exist for the product.',
+        params: productIdParamsSchema,
+      },
+    },
     async (request) => {
       return getRamService((request.params as ProductIdParams).productId);
     },
@@ -31,7 +40,17 @@ export const ramRoutes: FastifyPluginAsync = async (app) => {
   // Protected: create RAM specs for a product (201 Created).
   app.post(
     '/',
-    { schema: { body: createRamBodySchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Create RAM specs',
+        description:
+          'Creates RAM specifications for a product. Requires a Bearer JWT. Returns 201 on success; may fail with 400 if specs already exist for the product.',
+        security: bearerAuth,
+        body: createRamBodySchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const ram = await createRamService(request.body as CreateRamBody);
       return reply.code(201).send(ram);
@@ -42,7 +61,15 @@ export const ramRoutes: FastifyPluginAsync = async (app) => {
   app.put(
     '/:productId',
     {
-      schema: { params: productIdParamsSchema, body: updateRamBodySchema },
+      schema: {
+        tags: ['Specs'],
+        summary: 'Update RAM specs',
+        description:
+          'Updates RAM specifications for a product. Requires a Bearer JWT. Returns 404 if the RAM specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+        body: updateRamBodySchema,
+      },
       preHandler: requireAuth,
     },
     async (request) => {
@@ -56,7 +83,17 @@ export const ramRoutes: FastifyPluginAsync = async (app) => {
   // Protected: delete the RAM specs linked to a product.
   app.delete(
     '/:productId',
-    { schema: { params: productIdParamsSchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Delete RAM specs',
+        description:
+          'Deletes RAM specifications for a product. Requires a Bearer JWT. Returns 404 if the RAM specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request) => {
       return deleteRamService((request.params as ProductIdParams).productId);
     },

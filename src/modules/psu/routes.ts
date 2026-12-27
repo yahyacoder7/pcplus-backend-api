@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../../plugins/auth.js';
+import { bearerAuth } from '../../plugins/swagger.js';
 import {
   createPsuBodySchema,
   productIdParamsSchema,
@@ -22,7 +23,15 @@ export const psuRoutes: FastifyPluginAsync = async (app) => {
   // Public: get the PSU specs linked to a product.
   app.get(
     '/:productId',
-    { schema: { params: productIdParamsSchema } },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Get PSU specs by product ID',
+        description:
+          'Returns the PSU specification document linked to a product. Public endpoint; returns 404 when no PSU specs exist for the product.',
+        params: productIdParamsSchema,
+      },
+    },
     async (request) => {
       return getPsuService((request.params as ProductIdParams).productId);
     },
@@ -31,7 +40,17 @@ export const psuRoutes: FastifyPluginAsync = async (app) => {
   // Protected: create PSU specs for a product (201 Created).
   app.post(
     '/',
-    { schema: { body: createPsuBodySchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Create PSU specs',
+        description:
+          'Creates PSU specifications for a product. Requires a Bearer JWT. Returns 201 on success; may fail with 400 if specs already exist for the product.',
+        security: bearerAuth,
+        body: createPsuBodySchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const psu = await createPsuService(request.body as CreatePsuBody);
       return reply.code(201).send(psu);
@@ -42,7 +61,15 @@ export const psuRoutes: FastifyPluginAsync = async (app) => {
   app.put(
     '/:productId',
     {
-      schema: { params: productIdParamsSchema, body: updatePsuBodySchema },
+      schema: {
+        tags: ['Specs'],
+        summary: 'Update PSU specs',
+        description:
+          'Updates PSU specifications for a product. Requires a Bearer JWT. Returns 404 if the PSU specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+        body: updatePsuBodySchema,
+      },
       preHandler: requireAuth,
     },
     async (request) => {
@@ -56,7 +83,17 @@ export const psuRoutes: FastifyPluginAsync = async (app) => {
   // Protected: delete the PSU specs linked to a product.
   app.delete(
     '/:productId',
-    { schema: { params: productIdParamsSchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Delete PSU specs',
+        description:
+          'Deletes PSU specifications for a product. Requires a Bearer JWT. Returns 404 if the PSU specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request) => {
       return deletePsuService((request.params as ProductIdParams).productId);
     },

@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../../plugins/auth.js';
+import { bearerAuth } from '../../plugins/swagger.js';
 import {
   createMonitorBodySchema,
   productIdParamsSchema,
@@ -22,7 +23,15 @@ export const monitorRoutes: FastifyPluginAsync = async (app) => {
   // Public: get the monitor specs linked to a product.
   app.get(
     '/:productId',
-    { schema: { params: productIdParamsSchema } },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Get monitor specs by product ID',
+        description:
+          'Returns the monitor specification document linked to a product. Public endpoint; returns 404 when no monitor specs exist for the product.',
+        params: productIdParamsSchema,
+      },
+    },
     async (request) => {
       return getMonitorService((request.params as ProductIdParams).productId);
     },
@@ -31,7 +40,17 @@ export const monitorRoutes: FastifyPluginAsync = async (app) => {
   // Protected: create monitor specs for a product (201 Created).
   app.post(
     '/',
-    { schema: { body: createMonitorBodySchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Create monitor specs',
+        description:
+          'Creates monitor specifications for a product. Requires a Bearer JWT. Returns 201 on success; may fail with 400 if specs already exist for the product.',
+        security: bearerAuth,
+        body: createMonitorBodySchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const monitor = await createMonitorService(
         request.body as CreateMonitorBody,
@@ -44,7 +63,15 @@ export const monitorRoutes: FastifyPluginAsync = async (app) => {
   app.put(
     '/:productId',
     {
-      schema: { params: productIdParamsSchema, body: updateMonitorBodySchema },
+      schema: {
+        tags: ['Specs'],
+        summary: 'Update monitor specs',
+        description:
+          'Updates monitor specifications for a product. Requires a Bearer JWT. Returns 404 if the monitor specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+        body: updateMonitorBodySchema,
+      },
       preHandler: requireAuth,
     },
     async (request) => {
@@ -58,7 +85,17 @@ export const monitorRoutes: FastifyPluginAsync = async (app) => {
   // Protected: delete the monitor specs linked to a product.
   app.delete(
     '/:productId',
-    { schema: { params: productIdParamsSchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Delete monitor specs',
+        description:
+          'Deletes monitor specifications for a product. Requires a Bearer JWT. Returns 404 if the monitor specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request) => {
       return deleteMonitorService((request.params as ProductIdParams).productId);
     },

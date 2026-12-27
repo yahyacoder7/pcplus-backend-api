@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../../plugins/auth.js';
+import { bearerAuth } from '../../plugins/swagger.js';
 import {
   createGpuBodySchema,
   productIdParamsSchema,
@@ -22,7 +23,15 @@ export const gpuRoutes: FastifyPluginAsync = async (app) => {
   // Public: get the GPU specs linked to a product.
   app.get(
     '/:productId',
-    { schema: { params: productIdParamsSchema } },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Get GPU specs by product ID',
+        description:
+          'Returns the GPU specification document linked to a product. Public endpoint; returns 404 when no GPU specs exist for the product.',
+        params: productIdParamsSchema,
+      },
+    },
     async (request) => {
       return getGpuService((request.params as ProductIdParams).productId);
     },
@@ -31,7 +40,17 @@ export const gpuRoutes: FastifyPluginAsync = async (app) => {
   // Protected: create GPU specs for a product (201 Created).
   app.post(
     '/',
-    { schema: { body: createGpuBodySchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Create GPU specs',
+        description:
+          'Creates GPU specifications for a product. Requires a Bearer JWT. Returns 201 on success; may fail with 400 if specs already exist for the product.',
+        security: bearerAuth,
+        body: createGpuBodySchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const gpu = await createGpuService(request.body as CreateGpuBody);
       return reply.code(201).send(gpu);
@@ -42,7 +61,15 @@ export const gpuRoutes: FastifyPluginAsync = async (app) => {
   app.put(
     '/:productId',
     {
-      schema: { params: productIdParamsSchema, body: updateGpuBodySchema },
+      schema: {
+        tags: ['Specs'],
+        summary: 'Update GPU specs',
+        description:
+          'Updates GPU specifications for a product. Requires a Bearer JWT. Returns 404 if the GPU specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+        body: updateGpuBodySchema,
+      },
       preHandler: requireAuth,
     },
     async (request) => {
@@ -56,7 +83,17 @@ export const gpuRoutes: FastifyPluginAsync = async (app) => {
   // Protected: delete the GPU specs linked to a product.
   app.delete(
     '/:productId',
-    { schema: { params: productIdParamsSchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Delete GPU specs',
+        description:
+          'Deletes GPU specifications for a product. Requires a Bearer JWT. Returns 404 if the GPU specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request) => {
       return deleteGpuService((request.params as ProductIdParams).productId);
     },

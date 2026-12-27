@@ -2,6 +2,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { AppError } from '../../lib/errors.js';
 import { uploadImage, type ImageUpload } from '../../lib/upload.js';
 import { requireAuth } from '../../plugins/auth.js';
+import { bearerAuth } from '../../plugins/swagger.js';
 import {
   createUserProductBodySchema,
   idParamsSchema,
@@ -95,32 +96,79 @@ async function uploadIfPresent(
 // Routes here are registered under /api/userproducts by src/app.ts.
 export const userproductsRoutes: FastifyPluginAsync = async (app) => {
   // Public: list all user posts.
-  app.get('/', async () => {
-    return listUserProductsService();
-  });
+  app.get(
+    '/',
+    {
+      schema: {
+        tags: ['User Posts'],
+        summary: 'List user posts',
+        description:
+          'Returns all community user posts, newest first, with the owner name populated when available.',
+      },
+    },
+    async () => {
+      return listUserProductsService();
+    },
+  );
 
   // Protected: list the authenticated user's own posts (before /:id routes).
-  app.get('/myposts', { preHandler: requireAuth }, async (request) => {
-    return listMyPostsService(request.user!.id);
-  });
+  app.get(
+    '/myposts',
+    {
+      schema: {
+        tags: ['User Posts'],
+        summary: 'List my posts',
+        description:
+          "Returns posts created by the authenticated user, newest first. Requires a Bearer JWT. Declared before '/:id' so 'myposts' is not treated as an id.",
+        security: bearerAuth,
+      },
+      preHandler: requireAuth,
+    },
+    async (request) => {
+      return listMyPostsService(request.user!.id);
+    },
+  );
 
   // Protected: create a post, accepting JSON or multipart/form-data with one image.
-  app.post('/', { preHandler: requireAuth }, async (request, reply) => {
-    const { fields, image } = await readInput(request);
-    validateFields(request, createUserProductBodySchema, fields);
-    const imageUrl = await uploadIfPresent(request, image);
-    const created = await createUserProductService(
-      request.user!.id,
-      fields as CreateUserProductBody,
-      imageUrl,
-    );
-    return reply.code(201).send(created);
-  });
+  app.post(
+    '/',
+    {
+      schema: {
+        tags: ['User Posts'],
+        summary: 'Create a user post',
+        description:
+          'Creates a community post for the authenticated user. Accepts JSON or multipart/form-data with a single image (image/*, max 10 MB) uploaded to RustFS. Body is validated manually because multipart is parsed after schema hooks. Returns 201 on success.',
+        security: bearerAuth,
+      },
+      preHandler: requireAuth,
+    },
+    async (request, reply) => {
+      const { fields, image } = await readInput(request);
+      validateFields(request, createUserProductBodySchema, fields);
+      const imageUrl = await uploadIfPresent(request, image);
+      const created = await createUserProductService(
+        request.user!.id,
+        fields as CreateUserProductBody,
+        imageUrl,
+      );
+      return reply.code(201).send(created);
+    },
+  );
 
   // Protected: update a post, optionally replacing its image.
   app.put(
     '/:id',
-    { schema: { params: idParamsSchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['User Posts'],
+        summary: 'Update a user post',
+        description:
+          "Updates a community post owned by the authenticated user. Accepts JSON or multipart/form-data and may replace the image (uploaded to RustFS). Owner-only; non-owners receive 403 and missing posts return 404. Body is validated manually because multipart is parsed after schema hooks.",
+        security: bearerAuth,
+        params: idParamsSchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request) => {
       const { fields, image } = await readInput(request);
       validateFields(request, updateUserProductBodySchema, fields);
@@ -137,7 +185,17 @@ export const userproductsRoutes: FastifyPluginAsync = async (app) => {
   // Protected: delete a post owned by the authenticated user.
   app.delete(
     '/:id',
-    { schema: { params: idParamsSchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['User Posts'],
+        summary: 'Delete a user post',
+        description:
+          'Deletes a community post owned by the authenticated user. Owner-only; non-owners receive 403 and missing posts return 404.',
+        security: bearerAuth,
+        params: idParamsSchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request) => {
       return deleteUserProductService(
         request.user!.id,

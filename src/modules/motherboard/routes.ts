@@ -1,5 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { requireAuth } from '../../plugins/auth.js';
+import { bearerAuth } from '../../plugins/swagger.js';
 import {
   createMotherboardBodySchema,
   productIdParamsSchema,
@@ -22,7 +23,15 @@ export const motherboardRoutes: FastifyPluginAsync = async (app) => {
   // Public: get the motherboard specs linked to a product.
   app.get(
     '/:productId',
-    { schema: { params: productIdParamsSchema } },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Get motherboard specs by product ID',
+        description:
+          'Returns the motherboard specification document linked to a product. Public endpoint; returns 404 when no motherboard specs exist for the product.',
+        params: productIdParamsSchema,
+      },
+    },
     async (request) => {
       return getMotherboardService((request.params as ProductIdParams).productId);
     },
@@ -31,7 +40,17 @@ export const motherboardRoutes: FastifyPluginAsync = async (app) => {
   // Protected: create motherboard specs for a product (201 Created).
   app.post(
     '/',
-    { schema: { body: createMotherboardBodySchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Create motherboard specs',
+        description:
+          'Creates motherboard specifications for a product. Requires a Bearer JWT. Returns 201 on success; may fail with 400 if specs already exist for the product.',
+        security: bearerAuth,
+        body: createMotherboardBodySchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request, reply) => {
       const motherboard = await createMotherboardService(
         request.body as CreateMotherboardBody,
@@ -44,7 +63,15 @@ export const motherboardRoutes: FastifyPluginAsync = async (app) => {
   app.put(
     '/:productId',
     {
-      schema: { params: productIdParamsSchema, body: updateMotherboardBodySchema },
+      schema: {
+        tags: ['Specs'],
+        summary: 'Update motherboard specs',
+        description:
+          'Updates motherboard specifications for a product. Requires a Bearer JWT. Returns 404 if the motherboard specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+        body: updateMotherboardBodySchema,
+      },
       preHandler: requireAuth,
     },
     async (request) => {
@@ -58,7 +85,17 @@ export const motherboardRoutes: FastifyPluginAsync = async (app) => {
   // Protected: delete the motherboard specs linked to a product.
   app.delete(
     '/:productId',
-    { schema: { params: productIdParamsSchema }, preHandler: requireAuth },
+    {
+      schema: {
+        tags: ['Specs'],
+        summary: 'Delete motherboard specs',
+        description:
+          'Deletes motherboard specifications for a product. Requires a Bearer JWT. Returns 404 if the motherboard specs for the product do not exist.',
+        security: bearerAuth,
+        params: productIdParamsSchema,
+      },
+      preHandler: requireAuth,
+    },
     async (request) => {
       return deleteMotherboardService((request.params as ProductIdParams).productId);
     },
